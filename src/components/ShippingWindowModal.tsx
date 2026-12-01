@@ -119,6 +119,41 @@ export function ShippingWindowModal() {
     window.addEventListener('vinly:floorTour:timerExplainer', onToggle);
     return () => window.removeEventListener('vinly:floorTour:timerExplainer', onToggle);
   }, []);
+
+  // MOBILE ONLY: hide the fixed chip while the on-screen keyboard is open (a text field
+  // is focused / the visual viewport shrinks) so it never gets shoved up into the form.
+  // Reappears when the keyboard dismisses. Desktop never registers listeners → unchanged.
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
+  useEffect(() => {
+    const isMobile = window.matchMedia?.('(hover: none) and (pointer: coarse)').matches ?? false;
+    if (!isMobile) return; // desktop: widget stays always-visible
+    const isTextInput = (el: Element | null): boolean => {
+      if (!el) return false;
+      const tag = el.tagName;
+      if (tag === 'TEXTAREA' || tag === 'SELECT') return true;
+      if (tag === 'INPUT') {
+        const t = (el as HTMLInputElement).type;
+        return !['button', 'submit', 'reset', 'checkbox', 'radio', 'range', 'file', 'color', 'image'].includes(t);
+      }
+      return (el as HTMLElement).isContentEditable === true;
+    };
+    const sync = () => {
+      const focused = isTextInput(document.activeElement);
+      const vv = window.visualViewport;
+      const shrunk = vv ? (window.innerHeight - vv.height) > 120 : false;
+      setKeyboardOpen(focused || shrunk);
+    };
+    const onFocusOut = () => window.setTimeout(sync, 0); // let activeElement settle
+    document.addEventListener('focusin', sync);
+    document.addEventListener('focusout', onFocusOut);
+    window.visualViewport?.addEventListener('resize', sync);
+    sync();
+    return () => {
+      document.removeEventListener('focusin', sync);
+      document.removeEventListener('focusout', onFocusOut);
+      window.visualViewport?.removeEventListener('resize', sync);
+    };
+  }, []);
   // FIRST-TIME EDUCATION: auto-expand the explainer exactly once (ever, per browser)
   // when the always-on chip first appears, then collapse after a few seconds. Returning
   // users just get the compact chip.
@@ -223,6 +258,9 @@ export function ShippingWindowModal() {
   // The full window takes over only when the user explicitly expands (expand()), which
   // now works in any phase — including idle via the explainer's "Open window" link.
   if (w.minimized) {
+    // Mobile: while the on-screen keyboard is open, hide the chip so it can't be pushed
+    // up into the form. It reappears bottom-right when the keyboard dismisses.
+    if (keyboardOpen) return null;
     return (
       <>
         {unlockAlert && (
