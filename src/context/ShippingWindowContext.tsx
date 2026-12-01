@@ -177,6 +177,12 @@ export function ShippingWindowProvider({ children }: { children: ReactNode }) {
   // — exactly one settlement, same as a natural close.
   const completeNow = useCallback((): string | null => {
     const result = settle();
+    if (result) {
+      // Dynamic order done (Complete Order) — the standard summary page shows the
+      // order, so RESET the widget to its fresh idle state (not a stuck "done"/0:00).
+      setCompleted(false);
+      settlingRef.current = false;
+    }
     return result ? result.orderId : null;
   }, [settle]);
 
@@ -212,7 +218,13 @@ export function ShippingWindowProvider({ children }: { children: ReactNode }) {
   }, []);
   const minimize = useCallback(() => setMinimized(true), []);
   const expand = useCallback(() => setMinimized(false), []);
-  const dismiss = useCallback(() => setFinalized(null), []);
+  // Dismiss the timer-expiry confirmation → RESET the widget to its fresh idle state
+  // (clear the "done"/0:00 completed flag too), so the next session starts clean.
+  const dismiss = useCallback(() => {
+    setFinalized(null);
+    setCompleted(false);
+    settlingRef.current = false;
+  }, []);
   const endWindow = useCallback(() => {
     setEndTs(null);
     setMinimized(true);
