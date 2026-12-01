@@ -94,6 +94,13 @@
   min-width: 0;
 }
 
+/* The quantity stepper is a block-level flex, so in the wide quantity cell its
+   border box stretched full-width, leaving an empty gray box to the right of "+".
+   Shrink it to fit only the − 1 + controls (ends right after "+"). */
+.colQty :global(.stepper) {
+  width: fit-content;
+}
+
 .colTotal {
   text-align: right;
   color: var(--green);
