@@ -5015,6 +5015,9 @@ body.prices-locked .chart-legend-item {
     justify-content: space-between;
   }
   .sesh-fab-btn.is-gated { background: #D4541C; }
+  /* Two-line gated label (Get SESH Qualified / Create Account) — stack without changing
+     the bar's padding/size. The .header-cta-l1/-l2 spans carry the shared typography. */
+  .sesh-fab-btn--stack { flex-direction: column; gap: 2px; line-height: 1.1; }
   .sesh-fab-btn.is-soldout { background: #1b2c44; color: #8aa2bb; cursor: not-allowed; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35); }
   .sesh-fab-price { font-variant-numeric: tabular-nums; font-size: 18px; }
   /* Locked out of buying this SESH — informational, no buy action. */

@@ -367,11 +367,13 @@ function FloatingBuy(p: SharedProps) {
       <div className="sesh-fab">
         <button
           type="button"
-          className="sesh-fab-btn is-gated"
+          className="sesh-fab-btn is-gated sesh-fab-btn--stack"
           onClick={openBillingGate}
           aria-label="Get SESH qualified — unlock live pricing"
         >
-          <i className="fa-solid fa-lock" aria-hidden /> <span>GET SESH QUALIFIED</span>
+          {/* Two-line label matching the header CTA (reuses .header-cta-l1/-l2). */}
+          <span className="header-cta-l1"><i className="fa-solid fa-lock" aria-hidden /> Get SESH Qualified</span>
+          <span className="header-cta-l2">Create Account</span>
         </button>
       </div>
     );
