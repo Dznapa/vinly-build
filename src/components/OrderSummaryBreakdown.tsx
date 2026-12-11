@@ -38,6 +38,10 @@ export function OrderSummaryBreakdown({
 }) {
   const standardItems = items.filter((i) => !i.locked);
   const seshItems = items.filter((i) => i.locked);
+  // ALL-DYNAMIC cart: no standard "due now" pool, so the reserved group carries the
+  // itemized Subtotal / Shipping / Sales Tax breakdown (figures from splitOrderTotals,
+  // matching what settles at window close). A MIXED cart keeps reserved info-only.
+  const allDynamic = !split.hasStandard && split.hasReserved;
 
   return (
     <>
@@ -103,20 +107,63 @@ export function OrderSummaryBreakdown({
                     </span>
                   </div>
                 </div>
-                <div className={styles.itemPrice}>{money(taxInclusive(i.unitPrice * i.qty, taxRate))}</div>
+                {/* All-dynamic: per-line PRE-TAX so the itemized Subtotal/Tax below foots.
+                    Mixed: tax-inclusive (shipping/tax are shown once in the Due-now group). */}
+                <div className={styles.itemPrice}>
+                  {money(allDynamic ? i.unitPrice * i.qty : taxInclusive(i.unitPrice * i.qty, taxRate))}
+                </div>
               </div>
             ))}
           </div>
-          <div className={styles.rows}>
-            <div className={styles.row}>
-              <span>{SESH_COPY.subtotalLabel} ({split.reserved.bottles} bottle{split.reserved.bottles === 1 ? '' : 's'})</span>
-              <span>{money(taxInclusive(split.reserved.subtotal, taxRate))}</span>
-            </div>
-          </div>
-          <p className={styles.reservedTaxNote}>Prices include tax.</p>
-          <p className={styles.reservedNote}>
-            {split.reserved.bottles} already-purchased bottle{split.reserved.bottles === 1 ? '' : 's'} — not part of this total.
-          </p>
+          {allDynamic ? (
+            // ALL-DYNAMIC: reserved is the only pool → full itemized Subtotal / Shipping /
+            // Sales Tax / Order total (the amount that settles at window close). Shipping
+            // follows the cart-wide free-shipping rule (FREE at 6+, flat otherwise).
+            <>
+              <div className={styles.rows}>
+                <div className={styles.row}>
+                  <span>Subtotal ({split.reserved.bottles} bottle{split.reserved.bottles === 1 ? '' : 's'})</span>
+                  <span>{money(split.reserved.subtotal)}</span>
+                </div>
+                <div className={styles.row}>
+                  <span>Shipping</span>
+                  {split.reserved.shipping === 0 ? (
+                    <span className={styles.rowFree}>FREE</span>
+                  ) : (
+                    <span>{money(split.reserved.shipping)}</span>
+                  )}
+                </div>
+                {!blockTax && (
+                  <div className={styles.row}>
+                    <span>Sales Tax ({formatTaxRate(taxRate)})</span>
+                    <span>{money(split.reserved.tax)}</span>
+                  </div>
+                )}
+              </div>
+              {!blockTax && (
+                <div className={styles.totalRow}>
+                  <span>Order total</span>
+                  <span>{money(split.reserved.total)}</span>
+                </div>
+              )}
+              <p className={styles.reservedNote}>
+                {split.reserved.bottles} already-purchased bottle{split.reserved.bottles === 1 ? '' : 's'} — settle{split.reserved.bottles === 1 ? 's' : ''} automatically on your default card when the window closes.
+              </p>
+            </>
+          ) : (
+            <>
+              <div className={styles.rows}>
+                <div className={styles.row}>
+                  <span>{SESH_COPY.subtotalLabel} ({split.reserved.bottles} bottle{split.reserved.bottles === 1 ? '' : 's'})</span>
+                  <span>{money(taxInclusive(split.reserved.subtotal, taxRate))}</span>
+                </div>
+              </div>
+              <p className={styles.reservedTaxNote}>Prices include tax.</p>
+              <p className={styles.reservedNote}>
+                {split.reserved.bottles} already-purchased bottle{split.reserved.bottles === 1 ? '' : 's'} — not part of this total.
+              </p>
+            </>
+          )}
         </section>
       )}
     </>

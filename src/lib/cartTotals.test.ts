@@ -47,23 +47,38 @@ describe('splitOrderTotals', () => {
     expect(s.reserved.total).toBe(0);
   });
 
-  it('all-SESH cart: nothing due now (hasStandard false); reserved subtotal only', () => {
+  it('all-dynamic cart (<6 bottles): no due-now pool; reserved carries subtotal + flat shipping + tax', () => {
+    // 2 SESH bottles only → under the free-ship threshold. The reserved pool is the
+    // sole pool, so it now carries the cart-wide shipping + sales tax (the figures the
+    // window-close settlement charges), not just a subtotal.
     const s = splitOrderTotals([sesh(43.94), sesh(50)]);
 
     expect(s.hasStandard).toBe(false);
     expect(s.hasReserved).toBe(true);
 
-    // Nothing to charge.
+    // Nothing in the standard "due now" pool.
     expect(s.dueNow.bottles).toBe(0);
     expect(s.dueNow.subtotal).toBe(0);
     expect(s.dueNow.shipping).toBe(0);
     expect(s.dueNow.tax).toBe(0);
     expect(s.dueNow.total).toBe(0);
 
-    // Reserved info.
+    // Reserved is the only pool → itemized subtotal + flat shipping ($35, under 6) + tax.
     expect(s.reserved.bottles).toBe(2);
     expect(s.reserved.subtotal).toBe(93.94);
-    expect(s.reserved.total).toBe(93.94);
+    expect(s.reserved.shipping).toBe(SHIPPING_RATE); // 2 bottles → under threshold
+    expect(s.reserved.tax).toBe(round2(93.94 * CHECKOUT_TAX_RATE));
+    expect(s.reserved.total).toBe(round2(93.94 + SHIPPING_RATE + 93.94 * CHECKOUT_TAX_RATE));
+  });
+
+  it('all-dynamic cart (6+ bottles): reserved shipping is FREE across the whole cart', () => {
+    const s = splitOrderTotals([sesh(40, 6)]);
+    expect(s.hasStandard).toBe(false);
+    expect(s.reserved.bottles).toBe(6);
+    expect(s.reserved.subtotal).toBe(240);
+    expect(s.reserved.shipping).toBe(0); // 6+ bottles → free
+    expect(s.reserved.tax).toBe(round2(240 * CHECKOUT_TAX_RATE));
+    expect(s.reserved.total).toBe(round2(240 + 240 * CHECKOUT_TAX_RATE));
   });
 
   it('free shipping counts the WHOLE cart: 4 due-now + 2 SESH = 6 total → due-now shipping is FREE', () => {

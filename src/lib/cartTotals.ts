@@ -93,9 +93,16 @@ export function splitOrderTotals(lines: TotalsLine[], taxRate: number = CHECKOUT
   // Free shipping is decided against the FULL cart count (standard + reserved), so
   // SESH/Ticker bottles help unlock free "due now" shipping just like on the cart page.
   const totalBottles = bottleCount(lines);
+  // ALL-DYNAMIC cart (only already-purchased SESH/Ticker, nothing due now): the reserved
+  // pool is the ONLY pool, so it carries the cart's shipping + sales tax — the SAME
+  // figures the window-close settlement charges (shipping assessed on the whole bottle
+  // count via assessShipping, tax on the locked subtotal). In a MIXED cart the Due-now
+  // pool already shows the single cart-wide shipping line, so reserved stays info-only
+  // (shipping/tax = 0) to avoid double-counting.
+  const allDynamic = standard.length === 0 && reserved.length > 0;
   return {
     dueNow: poolTotals(standard, taxRate, true, totalBottles),
-    reserved: poolTotals(reserved, taxRate, false, 0),
+    reserved: poolTotals(reserved, taxRate, allDynamic, totalBottles),
     hasStandard: standard.length > 0,
     hasReserved: reserved.length > 0,
   };

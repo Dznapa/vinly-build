@@ -258,7 +258,9 @@ export default function CustomerCartPage() {
   // shipping is still assessed against the WHOLE cart's bottle count internally.
   const taxRate = taxRateForState(shipAddr?.state);
   const split = useMemo(() => splitOrderTotals(items, taxRate), [items, taxRate]);
-  const freeShip = split.dueNow.shipping === 0 && split.dueNow.subtotal > 0;
+  // Cart-wide free-shipping state (counts ALL bottles — standard + already-purchased
+  // SESH/Ticker), so the prompt is correct for every mix, including an all-dynamic cart.
+  const freeShip = count >= FREE_SHIP_THRESHOLD;
 
   const hasItems = items.length > 0;
   // Adjustable = Shop/Winemaker Spotlight (not locked). Committed dynamic = SESH/Ticker
@@ -410,13 +412,13 @@ export default function CustomerCartPage() {
                   {CTA_COMPLETE_ORDER}
                 </button>
               )}
-              {hasAdjustable && (
-                <div className={styles.freeShipNote}>
-                  {freeShip
-                    ? '🎉 You unlocked FREE ground shipping!'
-                    : `Just ${FREE_SHIP_THRESHOLD - count} more bottle${FREE_SHIP_THRESHOLD - count === 1 ? '' : 's'} unlocks FREE shipping — otherwise it's a $${SHIPPING_RATE.toFixed(2)} flat rate.`}
-                </div>
-              )}
+              {/* Free-shipping indicator for EVERY cart mix (standard, mixed, and
+                  all-dynamic) — the threshold counts the whole cart. */}
+              <div className={styles.freeShipNote}>
+                {freeShip
+                  ? '🎉 You unlocked FREE ground shipping!'
+                  : `Just ${FREE_SHIP_THRESHOLD - count} more bottle${FREE_SHIP_THRESHOLD - count === 1 ? '' : 's'} unlocks FREE shipping — otherwise it's a $${SHIPPING_RATE.toFixed(2)} flat rate.`}
+              </div>
               {/* Always-present keep-shopping / leave-cart action, in every cart state. */}
               <Link href="/shop" className={`btn-skip ${styles.continueBtn}`}>
                 {hasAdjustable ? CTA_CONTINUE_SHOPPING : CTA_KEEP_SHOPPING}
