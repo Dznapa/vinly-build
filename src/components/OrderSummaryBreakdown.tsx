@@ -146,8 +146,10 @@ export function OrderSummaryBreakdown({
                   <span>{money(split.reserved.total)}</span>
                 </div>
               )}
+              {/* All-dynamic: these bottles ARE the displayed total, so point to the
+                  itemized breakdown above rather than "not part of this total". */}
               <p className={styles.reservedNote}>
-                {split.reserved.bottles} already-purchased bottle{split.reserved.bottles === 1 ? '' : 's'} — settle{split.reserved.bottles === 1 ? 's' : ''} automatically on your default card when the window closes.
+                {split.reserved.bottles} already-purchased bottle{split.reserved.bottles === 1 ? '' : 's'} — detailed above.
               </p>
             </>
           ) : (
